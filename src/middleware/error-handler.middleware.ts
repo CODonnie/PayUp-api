@@ -1,5 +1,6 @@
 import type { ErrorRequestHandler } from "express";
 import { AppError } from "../shared/errors/app-errors.js";
+import { logger } from "../config/logger.js";
 
 
 function getParserError(error: unknown): AppError | undefined {
@@ -62,7 +63,10 @@ export const errorHandler: ErrorRequestHandler = (
         return;
     }
 
-    console.error("Unhandled application error:", error);
+    logger.error(
+        { err: error },
+        "Unhandled application error",
+    );
 
     res.status(500).json({
         error: {

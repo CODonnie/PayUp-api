@@ -1,13 +1,17 @@
 import express from "express";
-import { requestLogger } from "./middleware/request-logger.middleware.js";
 import { notFoundMiddleware } from "./middleware/not-found.middleware.js";
 import { errorHandler } from "./middleware/error-handler.middleware.js";
+import helmet from "helmet";
+import { httpLogger } from "./middleware/http-logger.middleware.js";
 
 
 const app = express();
 
+app.disable("x-powered-by");
+app.use(helmet());
+
 // Global Middleware
-app.use(requestLogger);
+app.use(httpLogger);
 app.use(express.json({ limit: "16kb" }));
 
 //Routes
