@@ -8,7 +8,7 @@ It provides a secure and structured environment for managing users, wallets, fin
 
 The project focuses on building reliable financial infrastructure with particular attention to transactional integrity, data consistency, security, scalability, and auditability.
 
-> **Project Status:** Initial Development  
+> **Project Status:** Milestone 1 Complete - HTTP Infrastructure
 > **Architecture:** Modular Monolith  
 > **Application Type:** REST API
 
@@ -42,6 +42,21 @@ PayUp API addresses these challenges by implementing structured financial workfl
 ## 3. Core Features
 
 The platform will be developed incrementally around the following domains.
+
+### HTTP Infrastructure
+
+The initial application foundation includes:
+
+- Express application and server separation.
+- Security headers using Helmet.
+- Structured HTTP logging using Pino and pino-http.
+- Unique request ID generation for request tracing.
+- Centralized application error handling.
+- Standardized 404 responses.
+- JSON request parsing with payload size limits.
+- Environment configuration validation using Zod.
+- Graceful HTTP server shutdown.
+- Automated integration testing using Vitest and Supertest.
 
 ### Authentication & Authorization
 - User registration and authentication.
@@ -144,7 +159,7 @@ Not every module must contain every layer. Abstractions will be introduced where
 | Zod | Request validation |
 | JWT | Authentication |
 | bcrypt | Password hashing |
-| Jest / Supertest | Testing |
+| Vitest | Test runner | Supertest | HTTP integration testing |
 | Docker | Containerization |
 | Docker Compose | Local development infrastructure |
 | GitHub Actions | CI/CD automation |
@@ -332,6 +347,12 @@ npm run dev
 
 **Note:** The installation and startup instructions will be finalized as the project foundation and infrastructure are implemented.
 
+> **Current development status:** The HTTP application foundation
+> is implemented and can run independently. PostgreSQL, Prisma,
+> Docker infrastructure, and database migrations will be introduced
+> in Milestone 2. The database setup commands below are planned
+> instructions and are not yet executable.
+
 ## 11. API Documentation
 
 The API will follow RESTful design principles.
@@ -344,8 +365,8 @@ Documentation will evolve alongside the API.
 
 | Phase   | Description | Status |
 |----|----|----|
-| 01 | Project Foundation & Architecture | Pending |
-| 02 | Database Infrastructure & Data Modelling | Pending |
+| 01 | Project Foundation & Architecture | Completed |
+| 02 | Database Infrastructure & Data Modelling | In Progress |
 | 03 | Authentication & Authorization | Pending |
 | 04 | User Management | Pending |
 | 05 | Wallet Management | Pending |

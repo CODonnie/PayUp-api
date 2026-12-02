@@ -1,5 +1,5 @@
 import type { RequestHandler } from "express";
-import { AppError } from "../shared/errors/app-errors.js";
+import { AppError } from "../shared/errors/app-error.js";
 
 export const notFoundMiddleware: RequestHandler = (
     req,

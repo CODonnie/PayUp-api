@@ -1,5 +1,5 @@
 import type { ErrorRequestHandler } from "express";
-import { AppError } from "../shared/errors/app-errors.js";
+import { AppError } from "../shared/errors/app-error.js";
 import { logger } from "../config/logger.js";
 
 
