@@ -1,6 +1,11 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import request from "supertest";
 
+vi.mock("../../src/database/database.js", () => ({
+    checkDatabaseHealth: vi.fn(),
+}));
+
+import { checkDatabaseHealth } from "../../src/database/database.js";
 import { app } from "../../src/app.js";
 
 describe("PayUp API HTTP infrastructure", () => {
@@ -33,6 +38,44 @@ describe("PayUp API HTTP infrastructure", () => {
             expect(firstRequestId).not.toBe(secondRequestId);
         });
     });
+
+    describe("GET /ready", () => {
+        beforeEach(() => {
+            vi.mocked(checkDatabaseHealth).mockReset();
+        });
+
+        it("should return 200 when the database is available", async () => {
+            vi.mocked(checkDatabaseHealth).mockResolvedValue(undefined);
+
+            const response = await request(app).get("/ready");
+
+            expect(response.status).toBe(200);
+            expect(response.body).toEqual({
+                status: "ready",
+                service: "payup-api",
+                dependencies: {
+                    database: "connected",
+                },
+            });
+        });
+
+        it("should return 503 when the database is unavailable", async () => {
+            vi.mocked(checkDatabaseHealth).mockRejectedValue(
+                new Error("Database connection failed"),
+            );
+
+            const response = await request(app).get("/ready");
+
+            expect(response.status).toBe(503);
+            expect(response.body).toEqual({
+                status: "not_ready",
+                service: "payup-api",
+                dependencies: {
+                    database: "unavailable",
+                },
+            });
+        });
+    })
 
     describe("404 handling", () => {
         it("should return 404 for an unknown route", async () => {

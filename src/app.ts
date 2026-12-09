@@ -3,7 +3,7 @@ import { notFoundMiddleware } from "./middleware/not-found.middleware.js";
 import { errorHandler } from "./middleware/error-handler.middleware.js";
 import helmet from "helmet";
 import { httpLogger } from "./middleware/http-logger.middleware.js";
-
+import { checkDatabaseHealth } from "./database/database.js";
 
 const app = express();
 
@@ -20,6 +20,28 @@ app.get("/health", (_req, res) => {
         status: "ok",
         service: "payup-api",
     });
+});
+
+app.get("/ready", async (_req, res) => {
+    try {
+        await checkDatabaseHealth();
+
+        res.status(200).json({
+            status: "ready",
+            service: "payup-api",
+            dependencies: {
+                database: "connected",
+            },
+        });
+    } catch {
+        res.status(503).json({
+            status: "not_ready",
+            service: "payup-api",
+            dependencies: {
+                database: "unavailable",
+            },
+        });
+    }
 });
 
 // 404 and Error handler

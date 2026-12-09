@@ -5,6 +5,7 @@
 
 # Testing
 /coverage
+/.vitest
 
 # Production Build / Compiled Output
 /dist
@@ -14,10 +15,11 @@
 
 # Environment Variables & Secrets
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env.*
+!.env.example
+
+# Generated Prisma Client
+src/generated/prisma/
 
 # Logs
 npm-debug.log*

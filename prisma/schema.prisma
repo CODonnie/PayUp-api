@@ -1,0 +1,128 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ------------------------
+// ENUMS
+// ------------------------
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum Currency {
+  NGN
+  USD
+}
+
+enum WalletStatus {
+  ACTIVE
+  FROZEN
+  CLOSED
+}
+
+enum LedgerTransactionType {
+  FUNDING
+  TRANSFER
+  PAYMENT
+  REFUND
+  ADJUSTMENT
+}
+
+enum LedgerTransactionStatus {
+  PENDING
+  POSTED
+  FAILED
+}
+
+enum LedgerEntryDirection {
+  DEBIT
+  CREDIT
+}
+
+// ------------------------
+// USER
+// ------------------------
+
+model User {
+  id           String     @id @default(uuid()) @db.Uuid
+  firstName    String     @db.VarChar(100)
+  lastName     String     @db.VarChar(100)
+  email        String     @unique @db.VarChar(255)
+  passwordHash String     @db.VarChar(255)
+  status       UserStatus @default(ACTIVE)
+
+  wallets               Wallet[]
+  initiatedTransactions LedgerTransaction[]
+
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+
+
+// -------------------------
+// WALLET
+// -------------------------
+
+model Wallet {
+  id       String       @id @default(uuid()) @db.Uuid
+  userId   String       @db.Uuid
+  currency Currency
+  balance  BigInt       @default(0)
+  status   WalletStatus @default(ACTIVE)
+
+  user          User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  ledgerEntries LedgerEntry[]
+
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@unique([userId, currency])
+}
+
+// -------------------------
+// LEDGER TRANSACTION
+// -------------------------
+
+model LedgerTransaction {
+  id            String                  @id @default(uuid()) @db.Uuid
+  reference     String                  @unique @db.VarChar(100)
+  type          LedgerTransactionType
+  status        LedgerTransactionStatus @default(PENDING)
+  initiatedById String?                 @db.Uuid
+
+  initiatedBy User?         @relation(fields: [initiatedById], references: [id], onDelete: Restrict)
+  entries     LedgerEntry[]
+
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  postedAt  DateTime? @db.Timestamptz(3)
+
+  @@index([initiatedById])
+  @@index([status, createdAt])
+}
+
+// -------------------------
+// LEDGER ENTRY
+// -------------------------
+
+model LedgerEntry {
+  id            String               @id @default(uuid()) @db.Uuid
+  transactionId String               @db.Uuid
+  walletId      String               @db.Uuid
+  direction     LedgerEntryDirection
+  amount        BigInt
+
+  transaction LedgerTransaction @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  wallet      Wallet            @relation(fields: [walletId], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([transactionId])
+  @@index([walletId, createdAt])
+}

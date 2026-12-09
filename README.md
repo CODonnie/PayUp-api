@@ -8,7 +8,7 @@ It provides a secure and structured environment for managing users, wallets, fin
 
 The project focuses on building reliable financial infrastructure with particular attention to transactional integrity, data consistency, security, scalability, and auditability.
 
-> **Project Status:** Milestone 1 Complete - HTTP Infrastructure
+> **Project Status:** Milestones 1 and 2 — HTTP Infrastructure and Database Foundation  
 > **Architecture:** Modular Monolith  
 > **Application Type:** REST API
 
@@ -37,15 +37,13 @@ Poorly designed systems can introduce problems such as:
 - Race conditions during simultaneous transfers.
 - Inadequate transaction history and audit trails.
 
-PayUp API addresses these challenges by implementing structured financial workflows, database transactions, immutable ledger records, idempotent operations, and appropriate security controls.
+PayUp API addresses these challenges through structured financial workflows, database transactions, ledger records, idempotent operations, and appropriate security controls. These capabilities will be implemented incrementally as the relevant features are developed.
 
 ## 3. Core Features
 
-The platform will be developed incrementally around the following domains.
+The platform is being developed incrementally around the following domains.
 
-### HTTP Infrastructure
-
-The initial application foundation includes:
+### HTTP Infrastructure — Implemented
 
 - Express application and server separation.
 - Security headers using Helmet.
@@ -58,51 +56,71 @@ The initial application foundation includes:
 - Graceful HTTP server shutdown.
 - Automated integration testing using Vitest and Supertest.
 
-### Authentication & Authorization
+### Database Foundation — Implemented
+
+- PostgreSQL 17 running through Docker Compose.
+- Persistent database storage using a named Docker volume.
+- Prisma 7 schema and generated client.
+- PostgreSQL driver adapter integration.
+- Version-controlled database migrations.
+- Relational models for users, wallets, ledger transactions, and ledger entries.
+- Database constraints preventing negative wallet balances and non-positive ledger entry amounts.
+- Database connection, disconnection, and health-check utilities.
+- Database integration tests.
+
+### Authentication & Authorization — Planned
+
 - User registration and authentication.
 - JWT-based access and refresh tokens.
 - Refresh token rotation and revocation.
 - Role-based access control.
 - Secure password hashing.
 
-### User Management
+### User Management — Planned
+
 - User profiles and account information.
 - Account status management.
 - User-specific resource access.
 
-### Wallet Management
+### Wallet Management — Planned
+
 - Wallet creation and management.
 - Multi-currency wallet support.
 - Wallet balance tracking.
-- Wallet status management (active, frozen, suspended).
+- Wallet status management.
 
-### Ledger & Financial Records
+### Ledger & Financial Records — Planned
+
 - Double-entry accounting principles.
 - Immutable debit and credit entries.
 - Financial transaction references.
 - Balance tracking and reconciliation.
 - Complete financial audit trails.
 
-### Internal Transfers
+### Internal Transfers — Planned
+
 - Wallet-to-wallet transfers.
 - Atomic debit and credit operations.
 - Transaction validation.
 - Idempotency protection.
 - Prevention of duplicate transfers and overspending.
 
-### Payment Processing
+### Payment Processing — Planned
+
 - Payment initiation and lifecycle management.
 - Simulated payment processing.
 - Payment status tracking.
 - Failure handling and transaction recovery.
 
-### Webhooks
+### Webhooks — Planned
+
 - Event-driven notifications.
 - Webhook signature verification.
 - Retry mechanisms.
 - Duplicate event protection.
 
-### Analytics & Administration
+### Analytics & Administration — Planned
+
 - Transaction summaries.
 - Wallet and payment statistics.
 - Administrative account management.
@@ -110,7 +128,7 @@ The initial application foundation includes:
 
 ## 4. Architecture
 
-PayUp API will follow a **Modular Monolith Architecture** with feature-based organization.
+PayUp API follows a **Modular Monolith Architecture** with feature-based organization.
 
 The application will initially run as a single deployable backend while maintaining clear boundaries between business domains.
 
@@ -151,79 +169,84 @@ Not every module must contain every layer. Abstractions will be introduced where
 |---|---|
 | Node.js | JavaScript runtime |
 | TypeScript | Type safety and maintainability |
-| Express.js | HTTP framework |
-| PostgreSQL | Primary relational database |
-| Prisma ORM | Database access and migrations |
-| Redis | Caching and temporary data storage |
-| BullMQ | Background job processing |
-| Zod | Request validation |
-| JWT | Authentication |
-| bcrypt | Password hashing |
-| Vitest | Test runner | Supertest | HTTP integration testing |
+| Express 5 | HTTP framework |
+| PostgreSQL 17 | Primary relational database |
+| Prisma 7 | ORM, schema management, and migrations |
+| `@prisma/adapter-pg` | PostgreSQL driver adapter for Prisma |
+| `pg` | PostgreSQL Node.js driver |
+| Zod | Environment and request validation |
+| Pino | Structured application logging |
+| pino-http | HTTP request logging |
+| Helmet | HTTP security headers |
+| Vitest | Test runner and assertion library |
+| Supertest | HTTP integration testing |
 | Docker | Containerization |
 | Docker Compose | Local development infrastructure |
-| GitHub Actions | CI/CD automation |
-| OpenAPI / Swagger | API documentation |
 
-Redis and BullMQ will be introduced when the application requires caching or background processing. PostgreSQL will remain the authoritative source of financial records.
+Redis, BullMQ, authentication libraries, and API documentation tooling will be introduced when the relevant application features require them. PostgreSQL will remain the authoritative source of financial records.
 
 ## 6. Database Design
 
-PostgreSQL will serve as the primary data store.
+PostgreSQL is the primary data store. Prisma manages the application schema and database migrations.
 
-The database will be designed around the application's financial and operational domains.
+### Current Data Models
 
-Expected core entities include:
+| Model | Responsibility |
+|---|---|
+| `User` | Stores user identity, email, password hash, and account status. |
+| `Wallet` | Represents a user's wallet for a supported currency, including its balance and status. |
+| `LedgerTransaction` | Records a financial transaction reference, type, status, and initiating user. |
+| `LedgerEntry` | Records a debit or credit entry associated with a transaction and wallet. |
 
-- Users
-- Wallets
-- Ledger Accounts
-- Ledger Entries
-- Transactions
-- Transfers
-- Payments
-- Refresh Tokens
-- API Keys
-- Webhook Endpoints
-- Webhook Events
+The schema also defines enums for user status, currency, wallet status, ledger transaction type, ledger transaction status, and ledger entry direction.
 
 ### Financial Data Integrity
 
 Financial operations require stronger consistency guarantees than ordinary application data.
 
-PayUp API will follow these principles:
+The database foundation applies the following safeguards:
 
-- Store monetary values using integer minor units or another explicitly precise representation, never floating-point arithmetic.
-- Maintain immutable financial ledger entries.
-- Use database transactions for operations involving multiple financial records.
-- Enforce appropriate foreign keys, unique constraints, and database indexes.
-- Prevent duplicate financial operations through idempotency.
-- Support balance verification and reconciliation.
+- Monetary values use PostgreSQL `BIGINT`, avoiding floating-point representation for stored amounts.
+- Foreign keys protect relationships between users, wallets, transactions, and ledger entries.
+- Unique constraints prevent duplicate user emails, duplicate wallet currencies per user, and duplicate transaction references.
+- Indexes support common relationship and status lookups.
+- A database `CHECK` constraint prevents wallet balances below zero.
+- A database `CHECK` constraint requires ledger entry amounts to be greater than zero.
 
-The ledger will provide the foundation for tracking financial movements rather than relying solely on a mutable wallet balance.
+Debit and credit direction is represented explicitly by the ledger entry direction, rather than by storing negative entry amounts.
+
+These schema-level safeguards are a foundation, not a substitute for application-level validation, atomic database transactions, idempotency, reconciliation, and authorization. Those controls will be implemented with the financial features that depend on them.
 
 ## 7. Security
 
-Security will be considered throughout development rather than treated as a final implementation stage.
+Security is considered throughout development rather than treated as a final implementation stage.
 
-Planned security measures include:
+Implemented foundation measures include:
+
+- Environment-variable validation.
+- Security headers through Helmet.
+- Centralized error handling that avoids exposing internal error details.
+- Request IDs and structured request logging.
+
+Planned measures include:
 
 - Secure password hashing.
 - JWT authentication and refresh token management.
 - Role-based authorization.
 - Request validation and sanitization.
 - Rate limiting.
-- Secure environment variable management.
 - Protection against unauthorized resource access.
 - Idempotency for sensitive operations.
 - Webhook signature verification.
-- Secure error handling without exposing internal application details.
+- Secure secret management and deployment configuration.
 
 ## 8. Testing Strategy
 
 Testing is a required part of feature development.
 
-The project will adopt multiple levels of testing:
+The project uses **Vitest** and **Supertest** for automated tests.
+
+The testing approach includes:
 
 **Unit Testing**
 - Business logic.
@@ -232,10 +255,11 @@ The project will adopt multiple levels of testing:
 - Domain-specific behavior.
 
 **Integration Testing**
-- Database interactions.
-- Repository operations.
-- Authentication workflows.
-- Transactional operations.
+- HTTP application behavior.
+- Database connectivity and persistence.
+- Database constraints.
+- Repository operations as they are introduced.
+- Transactional operations as they are implemented.
 
 **API / End-to-End Testing**
 - HTTP endpoints.
@@ -243,131 +267,179 @@ The project will adopt multiple levels of testing:
 - Successful and failed financial operations.
 - Edge cases and unexpected inputs.
 
-Financial operations will receive particular attention.
-
-Testing must cover scenarios such as insufficient balances, duplicate requests, simultaneous transfers, transaction failures, and rollback behavior.
+Financial operations will receive particular attention. Tests will cover scenarios such as insufficient balances, duplicate requests, simultaneous transfers, transaction failures, and rollback behavior as those workflows are built.
 
 An endpoint returning HTTP 200 does not automatically mean its feature is complete.
 
 ## 9. Project Structure
 
-The application will follow a modular, feature-based structure.
-
-The initial target structure is:
+The current implementation is intentionally small. Feature modules will be introduced as their domains are developed.
 
 ```text
 PayUp-api/
 ├── prisma/
 │   ├── migrations/
 │   └── schema.prisma
-│
 ├── src/
 │   ├── config/
+│   │   ├── env.ts
+│   │   └── logger.ts
 │   ├── database/
+│   │   ├── database.ts
+│   │   └── prisma.ts
+│   ├── generated/
+│   │   └── prisma/          # Generated Prisma Client (not committed)
 │   ├── middleware/
-│   ├── modules/
-│   │   ├── auth/
-│   │   ├── users/
-│   │   ├── wallets/
-│   │   ├── ledger/
-│   │   ├── transactions/
-│   │   ├── transfers/
-│   │   ├── payments/
-│   │   ├── webhooks/
-│   │   └── analytics/
-│   │
 │   ├── shared/
-│   ├── utils/
+│   │   └── errors/
 │   ├── app.ts
 │   └── server.ts
-│
 ├── tests/
-├── docs/
+│   ├── integration/
+│   └── setup.ts
 ├── .env.example
 ├── .gitignore
-├── docker-compose.yml
-├── Dockerfile
+├── compose.yaml
 ├── package.json
+├── prisma7.config.ts
 ├── tsconfig.json
-└── README.md
+└── vitest.config.ts
 ```
 
-The structure may evolve as architectural requirements become clearer.
+The structure will evolve as feature modules and their routes, controllers, services, repositories, validation, and tests are added.
 
 ## 10. Development Setup
 
 ### Prerequisites
 
-- Node.js (24 LTS recommended)
-- npm
-- PostgreSQL
-- Docker and Docker Compose
-- Git
+- Node.js 24 or a compatible supported release.
+- npm.
+- Docker Desktop with Docker Compose, or Docker Engine with the Compose plugin.
+- Git.
 
-### Installation
+A separate local PostgreSQL installation is not required when using the provided Compose service.
 
-Clone the repository:
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/CODonnie/PayUp-api.git
 cd PayUp-api
 ```
 
-Install dependencies:
+### 2. Install dependencies
 
 ```bash
 npm install
 ```
 
-Create your environment file:
+### 3. Configure environment variables
+
+Create a local environment file:
 
 ```bash
 cp .env.example .env
 ```
 
-Configure the required environment variables.
+Review `.env` and set a strong local database password. Ensure `POSTGRES_PASSWORD` and the password in `DATABASE_URL` match.
 
-Start the development infrastructure:
+The environment configuration includes:
+
+| Variable | Purpose |
+|---|---|
+| `NODE_ENV` | Application environment. |
+| `PORT` | HTTP server port. |
+| `LOG_LEVEL` | Minimum application log level. |
+| `POSTGRES_DB` | Database name used by Docker Compose. |
+| `POSTGRES_USER` | PostgreSQL user used by Docker Compose. |
+| `POSTGRES_PASSWORD` | PostgreSQL password used by Docker Compose. |
+| `DATABASE_URL` | Connection string used by Prisma. |
+
+Do not commit `.env` or real credentials.
+
+### 4. Start PostgreSQL
 
 ```bash
 docker compose up -d
 ```
 
-Run database migrations:
+Check the service:
 
 ```bash
-npx prisma migrate dev
+docker compose ps
 ```
 
-Start the development server:
+The PostgreSQL container exposes port `5433` on the host and uses port `5432` inside the container. Its data is stored in a named Docker volume so it persists across container restarts and recreation.
+
+### 5. Apply database migrations
+
+For local development:
+
+```bash
+npm run db:migrate
+```
+
+This runs Prisma's development migration workflow and may prompt for a migration name when schema changes need to be created.
+
+To apply already-created migrations in an environment without creating new migrations:
+
+```bash
+npm run db:deploy
+```
+
+Generate the Prisma Client when needed:
+
+```bash
+npm run db:generate
+```
+
+Open Prisma Studio:
+
+```bash
+npm run db:studio
+```
+
+### 6. Run the application
 
 ```bash
 npm run dev
 ```
 
-**Note:** The installation and startup instructions will be finalized as the project foundation and infrastructure are implemented.
+The health endpoint is available at:
 
-> **Current development status:** The HTTP application foundation
-> is implemented and can run independently. PostgreSQL, Prisma,
-> Docker infrastructure, and database migrations will be introduced
-> in Milestone 2. The database setup commands below are planned
-> instructions and are not yet executable.
+```text
+http://localhost:3000/health
+```
+
+Expected response:
+
+```json
+{
+  "status": "ok",
+  "service": "payup-api"
+}
+```
+
+### 7. Run checks
+
+```bash
+npm test
+npm run typecheck
+npm run build
+```
 
 ## 11. API Documentation
 
-The API will follow RESTful design principles.
+The API follows RESTful design principles.
 
-OpenAPI specifications and Swagger documentation will provide a clear reference for available endpoints, request parameters, response formats, authentication requirements, and error responses.
-
-Documentation will evolve alongside the API.
+OpenAPI specifications and Swagger documentation will provide a clear reference for available endpoints, request parameters, response formats, authentication requirements, and error responses. Documentation will evolve alongside the API.
 
 ## 12. Development Roadmap
 
-| Phase   | Description | Status |
-|----|----|----|
-| 01 | Project Foundation & Architecture | Completed |
-| 02 | Database Infrastructure & Data Modelling | In Progress |
-| 03 | Authentication & Authorization | Pending |
+| Phase | Description | Status |
+|---|---|---|
+| 01 | Project Foundation & HTTP Infrastructure | Completed |
+| 02 | Database Infrastructure & Data Modelling | Completed |
+| 03 | Authentication & Authorization | Next |
 | 04 | User Management | Pending |
 | 05 | Wallet Management | Pending |
 | 06 | Ledger & Accounting Engine | Pending |
@@ -395,9 +467,11 @@ The project simulates financial infrastructure for engineering and educational p
 
 ## 14. Project Status
 
-PayUp API is currently in its initial development stage.
+Milestone 1 established the HTTP application foundation, including request handling, security headers, structured logging, centralized errors, and graceful shutdown.
 
-The immediate priority is establishing a reliable backend foundation before implementing individual financial domains.
+Milestone 2 established the PostgreSQL and Prisma foundation, including Docker-based local infrastructure, the initial relational schema, version-controlled migrations, database-level financial integrity constraints, and database integration tests.
+
+The next milestone is authentication and authorization. Financial workflows such as wallet funding, ledger posting, and transfers will be developed only after the required identity and access controls are in place.
 
 Features will be considered complete only after their business logic, error handling, tests, and documentation have been addressed.
 
@@ -410,4 +484,3 @@ Features will be considered complete only after their business logic, error hand
 ## 16. License
 
 This project is licensed under the MIT License.
-```
