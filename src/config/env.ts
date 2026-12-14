@@ -18,6 +18,35 @@ const envSchema = z.object({
         .default("info"),
 
     DATABASE_URL: z.string().url(),
+
+    // Authentication
+    JWT_ACCESS_TOKEN_SECRET: z.string().min(43),
+
+    JWT_ISSUER: z.string().min(1).default("payup-api"),
+
+    JWT_AUDIENCE: z.string().min(1).default("payup-clients"),
+
+    JWT_ACCESS_TOKEN_TTL_SECONDS: z.coerce
+        .number()
+        .int()
+        .min(60)
+        .max(3600)
+        .default(900),
+
+    REFRESH_TOKEN_TTL_DAYS: z.coerce
+        .number()
+        .int()
+        .min(1)
+        .max(90)
+        .default(30),
+
+    BCRYPT_SALT_ROUNDS: z.coerce
+        .number()
+        .int()
+        .min(10)
+        .max(15)
+        .default(12),
+
 });
 
 const result = envSchema.safeParse(process.env);
