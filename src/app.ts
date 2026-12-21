@@ -4,6 +4,7 @@ import { errorHandler } from "./middleware/error-handler.middleware.js";
 import helmet from "helmet";
 import { httpLogger } from "./middleware/http-logger.middleware.js";
 import { checkDatabaseHealth } from "./database/database.js";
+import authRouter from "./modules/auth/auth.routes.js";
 
 const app = express();
 
@@ -43,6 +44,8 @@ app.get("/ready", async (_req, res) => {
         });
     }
 });
+
+app.use("/api/v1/auth", authRouter);
 
 // 404 and Error handler
 app.use(notFoundMiddleware);

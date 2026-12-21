@@ -37,7 +37,13 @@ describe("JWT security", () => {
 
     it("should reject a modified token", async () => {
         const token = await generateAccessToken(payload);
-        const modifiedToken = `${token.slice(0, -1)}x`;
+
+        const [header, body, signature] = token.split(".");
+
+        const modifiedSignature =
+            `${signature![0] === "A" ? "B" : "A"}${signature!.slice(1)}`;
+
+        const modifiedToken = `${header}.${body}.${modifiedSignature}`;
 
         await expect(
             verifyAccessToken(modifiedToken),
